@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego Snake - Culebrita</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #4CAF50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .score-board {
+            background-color: #333;
+            padding: 15px 30px;
+            border-radius: 10px;
+            border: 2px solid #4CAF50;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        #gameCanvas {
+            border: 3px solid #4CAF50;
+            background-color: #000;
+            border-radius: 10px;
+        }
+
+        .controls {
+            text-align: center;
+            background-color: #333;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 400px;
+        }
+
+        .controls h3 {
+            margin-top: 0;
+            color: #4CAF50;
+        }
+
+        .controls p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid #ff4444;
+            display: none;
+        }
+
+        .restart-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .restart-btn:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>🐍 Juego Snake - Culebrita</h1>
+    
+    <div class="game-container">
+        <div class="score-board">
+            Puntaje: <span id="score">0</span>
+        </div>
+        
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        
+        <div class="controls">
+            <h3>Controles</h3>
+            <p>↑ ↓ ← → Flechas para mover la serpiente</p>
+            <p>Come la comida roja para crecer y ganar puntos</p>
+            <p>¡No choques contra las paredes o contra ti mismo!</p>
+            <p><strong>Presiona cualquier flecha para empezar</strong></p>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2>¡Game Over!</h2>
+        <p>Puntaje Final: <span id="finalScore">0</span></p>
+        <button class="restart-btn" onclick="restartGame()">Jugar de Nuevo</button>
+    </div>
+
+    <script>
+        // Variables del juego
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const gameOverElement = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        // Configuración del juego
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        let snake = [
+            {x: 10, y: 10}
+        ];
+        let food = {};
+        let dx = 0;
+        let dy = 0;
+        let score = 0;
+        let gameRunning = true;
+        let gameStarted = false;
+
+        // Generar comida aleatoria
+        function generateFood() {
+            food = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount)
+            };
+            
+            // Asegurar que la comida no aparezca en la serpiente
+            for (let segment of snake) {
+                if (segment.x === food.x && segment.y === food.y) {
+                    generateFood();
+                    return;
+                }
+            }
+        }
+
+        // Dibujar la serpiente
+        function drawSnake() {
+            ctx.fillStyle = '#4CAF50';
+            for (let segment of snake) {
+                ctx.fillRect(segment.x * gridSize, segment.y * gridSize, gridSize - 2, gridSize - 2);
+            }
+        }
+
+        // Dibujar la comida
+        function drawFood() {
+            ctx.fillStyle = '#ff4444';
+            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 2, gridSize - 2);
+        }
+
+        // Mover la serpiente
+        function moveSnake() {
+            if (!gameRunning || !gameStarted) return;
+
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+            // Verificar colisión con paredes
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver();
+                return;
+            }
+
+            // Verificar colisión consigo misma
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            // Verificar si comió la comida
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                scoreElement.textContent = score;
+                generateFood();
+            } else {
+                snake.pop();
+            }
+        }
+
+        // Función de dibujo principal
+        function draw() {
+            // Limpiar canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar elementos del juego
+            drawSnake();
+            drawFood();
+        }
+
+        // Función principal del juego
+        function gameLoop() {
+            moveSnake();
+            draw();
+        }
+
+        // Manejar teclas
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+
+            // Iniciar el juego con la primera tecla presionada
+            if (!gameStarted) {
+                gameStarted = true;
+            }
+
+            switch(e.key) {
+                case 'ArrowUp':
+                    if (dy !== 1) {
+                        dx = 0;
+                        dy = -1;
+                    }
+                    break;
+                case 'ArrowDown':
+                    if (dy !== -1) {
+                        dx = 0;
+                        dy = 1;
+                    }
+                    break;
+                case 'ArrowLeft':
+                    if (dx !== 1) {
+                        dx = -1;
+                        dy = 0;
+                    }
+                    break;
+                case 'ArrowRight':
+                    if (dx !== -1) {
+                        dx = 1;
+                        dy = 0;
+                    }
+                    break;
+            }
+        });
+
+        // Game Over
+        function gameOver() {
+            gameRunning = false;
+            finalScoreElement.textContent = score;
+            gameOverElement.style.display = 'block';
+        }
+
+        // Reiniciar juego
+        function restartGame() {
+            snake = [{x: 10, y: 10}];
+            dx = 0;
+            dy = 0;
+            score = 0;
+            scoreElement.textContent = score;
+            gameRunning = true;
+            gameStarted = false;
+            gameOverElement.style.display = 'none';
+            generateFood();
+        }
+
+        // Inicializar juego
+        generateFood();
+        draw();
+        
+        // Iniciar bucle del juego
+        setInterval(gameLoop, 150);
+    </script>
+</body>
+</html>
